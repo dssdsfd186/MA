@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>カラオケ注文パネル (Wii U軽量版)</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 10px;
+            font-family: sans-serif;
+            background-color: #121216; color: #ffffff;
+            font-size: 14px;
+        }
+        
+        /* ヘッダーエリア */
+        .panel-header {
+            background-color: #1f1f26; padding: 10px;
+            border: 2px solid #2d2d3a; margin-bottom: 10px;
+            border-radius: 6px;
+        }
+        .header-left { float: left; width: 40%; color: #00ffcc; font-weight: bold; font-size: 16px; }
+        .header-center { float: left; width: 30%; text-align: center; padding-top: 2px; }
+        .header-right { float: right; width: 30%; text-align: right; }
+        .clearfix { clear: both; }
+
+        /* 店員呼ぶボタン */
+        .btn-call {
+            background-color: #ffaa00; color: #000000; font-weight: bold;
+            padding: 6px 12px; border-radius: 15px; border: none; cursor: pointer;
+            font-size: 13px;
+        }
+
+        /* メインテーブルレイアウト（Wii Uで最も安定） */
+        .main-table { width: 100%; border-collapse: collapse; }
+        .col-menu { width: 65%; vertical-align: top; padding-right: 10px; }
+        .col-cart { width: 35%; vertical-align: top; }
+        
+        /* メニューエリア */
+        .content-box { background-color: #1f1f26; border-radius: 6px; padding: 12px; }
+        .content-title { font-size: 16px; color: #00ffcc; margin: 0 0 10px 0; border-bottom: 1px solid #2d2d3a; padding-bottom: 5px; }
+        
+        /* メニューの3列並び（floatで軽量化） */
+        .item-card {
+            float: left; width: 31%; margin: 1%;
+            background-color: #2d2d3a; border-radius: 4px; padding: 8px; text-align: center;
+        }
+        .item-icon { font-size: 28px; margin-bottom: 4px; }
+        .item-name { font-size: 13px; font-weight: bold; height: 36px; overflow: hidden; margin-bottom: 4px; }
+        .item-price { color: #ffaa00; font-weight: bold; margin-bottom: 6px; font-size: 14px; }
+        
+        /* カートに追加ボタン */
+        .btn-add {
+            display: block; width: 100%; background-color: #ff3366; color: #ffffff;
+            padding: 8px 0; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* カートエリア */
+        .cart-box { background-color: #1f1f26; border-radius: 6px; padding: 12px; }
+        .cart-title { font-size: 15px; margin: 0 0 8px 0; border-bottom: 1px solid #2d2d3a; padding-bottom: 4px; }
+        .cart-list { min-height: 100px; font-size: 13px; }
+        .cart-item { padding: 6px 0; border-bottom: 1px solid #2d2d3a; }
+        .c-name { float: left; width: 70%; }
+        .c-price { float: right; width: 30%; text-align: right; font-weight: bold; }
+        
+        /* 合計金額 */
+        .cart-summary { background-color: #2d2d3a; padding: 8px; border-radius: 4px; margin: 10px 0; }
+        .total-label { float: left; }
+        .total-price { float: right; color: #ffaa00; font-weight: bold; font-size: 16px; }
+        
+        /* 注文確定ボタン */
+        .btn-order {
+            display: block; width: 100%; background-color: #555555; color: #888888;
+            text-align: center; padding: 12px 0; border: none; border-radius: 6px;
+            font-weight: bold; font-size: 15px; cursor: not-allowed;
+        }
+        .btn-order.active { background-color: #00ccff; color: #000000; cursor: pointer; }
+
+        /* メッセージ表示用の黒い帯 */
+        .msg-bar {
+            display: none; position: fixed; top: 0; left: 0; width: 100%;
+            background-color: #00ffcc; color: #000000; text-align: center;
+            padding: 15px 0; font-weight: bold; font-size: 16px; z-index: 9999;
+        }
+        .msg-bar.order { background-color: #00ccff; }
+    </style>
+</head>
+<body>
+
+    <div id="msgBar" class="msg-bar"></div>
+
+    <div class="panel-header">
+        <div class="header-left">305号室</div>
+        <div class="header-center">あと <span style="color:#ff3366; font-weight:bold;">45</span> 分</div>
+        <div class="header-right"><button class="btn-call" onclick="showCall()">店員を呼ぶ</button></div>
+        <div class="clearfix"></div>
+    </div>
+
+    <table class="main-table">
+        <tr>
+            <td class="col-menu">
+                <div class="content-box">
+                    <div class="content-title">定番フード</div>
+                    
+                    <div class="item-card">
+                        <div class="item-icon">🍟</div>
+                        <div class="item-name">ポテト</div>
+                        <div class="item-price">¥520</div>
+                        <button class="btn-add" onclick="add('ポテト',520)">追加</button>
+                    </div>
+                    <div class="item-card">
+                        <div class="item-icon">🍗</div>
+                        <div class="item-name">唐揚げ</div>
+                        <div class="item-price">¥580</div>
+                        <button class="btn-add" onclick="add('唐揚げ',580)">追加</button>
+                    </div>
+                    <div class="item-card">
+                        <div class="item-icon">🍕</div>
+                        <div class="item-name">ピザ</div>
+                        <div class="item-price">¥850</div>
+                        <button class="btn-add" onclick="add('ピザ',850)">追加</button>
+                    </div>
+                    <div class="clearfix"></div></div>
+            </td>
+            
+            <td class="col-cart">
+                <div class="cart-box">
+                    <div class="cart-title">カート</div>
+                    <div id="list" class="cart-list">
+                        <div style="color:#888; text-align:center; padding-top:20px;">空っぽです</div>
+                    </div>
+                    
+                    <div class="cart-summary">
+                        <div class="total-label">合計:</div>
+                        <div id="total" class="total-price">¥0</div>
+                        <div class="clearfix"></div>
+                    </div>
+                    
+                    <button id="btnOrder" class="btn-order" onclick="sendOrder()" disabled>注文を確定する</button>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <script>
+        // 配列を使わず、文字データとしてカートを管理（メモリ節約とWiiU対策）
+        var cartData = ""; 
+        var cartTotal = 0;
+        var timer;
+
+        function add(name, price) {
+            // 文字列に「商品名,価格;」の形でどんどん追加していく古典的な手法
+            cartData += name + "," + price + ";";
+            cartTotal += price;
+            render();
+        }
+
+        function render() {
+            var list = document.getElementById("list");
+            var total = document.getElementById("total");
+            var btn = document.getElementById("btnOrder");
+            
+            if (cartData === "") {
+                list.innerHTML = '<div style="color:#888; text-align:center; padding-top:20px;">空っぽです</div>';
+                total.innerHTML = "¥0";
+                btn.className = "btn-order";
+                btn.disabled = true;
+                return;
+            }
+
+            // カート文字列を分解してHTMLを作る
+            var items = cartData.split(";");
+            var html = "";
+            // 最後の空要素を除くため items.length - 1
+            for (var i = 0; i < items.length - 1; i++) {
+                var detail = items[i].split(",");
+                html += '<div class="cart-item">' +
+                        '<div class="c-name">' + detail[0] + '</div>' +
+                        '<div class="c-price">¥' + detail[1] + '</div>' +
+                        '<div class="clearfix"></div>' +
+                        '</div>';
+            }
+            
+            list.innerHTML = html;
+            total.innerHTML = "¥" + cartTotal;
+            btn.className = "btn-order active";
+            btn.disabled = false;
+        }
+
+        // 店員呼び出し通知
+        function showCall() {
+            var bar = document.getElementById("msgBar");
+            bar.className = "msg-bar"; // 緑色
+            bar.innerHTML = "🛎️ 店員を呼んでいます...少々お待ちください";
+            bar.style.display = "block";
+            
+            clearTimeout(timer);
+            timer = setTimeout(closeMsg, 3000); // 3秒後に消す
+        }
+
+        // 注文確定通知
+        function sendOrder() {
+            var bar = document.getElementById("msgBar");
+            bar.className = "msg-bar order"; // 青色
+            bar.innerHTML = "🚀 注文が確定しました！厨房へ送信しました";
+            bar.style.display = "block";
+            
+            // カートを初期化
+            cartData = "";
+            cartTotal = 0;
+            render();
+
+            clearTimeout(timer);
+            timer = setTimeout(closeMsg, 3000); // 3秒後に消す
+        }
+
+        function closeMsg() {
+            document.getElementById("msgBar").style.display = "none";
+        }
+    </script>
+</body>
+</html>
